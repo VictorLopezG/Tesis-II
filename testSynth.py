@@ -8,10 +8,10 @@ from sklearn.metrics import precision_score,recall_score,accuracy_score,f1_score
 import numpy as np
 from scipy.stats import ttest_ind #ttestindicator
 #"k-means","k-means++","b-means","avg","ward"
-#'PCA','SVD','MI_PCR'
-cods=['pca','gabor']
-clsts=["k-means++"]
-synths=['PCA']
+#'PCA','SVD','MI_PCR','IrisSint'
+cods=['pca','gabor','dct','dwt']
+clsts=["k-means","k-means++","b-means","avg","ward"]
+synths=['PCA','SVD','MI_PCR','IrisSint']
 
 def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,ids:list,temps:list):
 	"""Crea una tabla de indices bsada en las etiquetas obtenidas del algortimo de clustering"""
@@ -39,7 +39,7 @@ def registerDir(dir:str,code:str):
 			register(f"{dir}/{i}/{ims[0]}",code,i)
 	return paths,y_true
 
-def registerSynth(dir:str,code:str,overwrite=False,norm:bool=False):
+def registerSynth(dir:str,code:str,overwrite=False,norm:bool=False,cant:int=-1):
 	"""
 	Registra las imagenes sinteticas y retorna el path de cada imagen registrada y su id
 	""" 
@@ -49,11 +49,16 @@ def registerSynth(dir:str,code:str,overwrite=False,norm:bool=False):
 	registered=listdir(path.join("Templates",code))
 	if overwrite:
 		for r in registered: remove(path.join("Templates",code,r))
+	k=0
 	for i in ids:
+		if k==cant:
+			break
 		paths.append(f"{dir}/{i}")
 		y_true.append(i[:-4])
 		if i[:-4]+'.mat' not in registered or overwrite:
 			register(f"{dir}/{i}",code,i[:-4],norm)
+		k=k+1
+	#print(k)
 	return paths,y_true
 
 def getTemplates(cod:str):
@@ -68,12 +73,12 @@ def getTemplates(cod:str):
 		temps.append(template['template'].flatten())
 	return temps,ids
 
-def test(COD:str,CLST:str,IMP:str,norm:bool=False):
+def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 	dist=euclideanDistance
 	if COD=='gabor':
 		dist=hammingDistance
 		#leer imagenes
-	regs,y_true =registerSynth(f"imputedImgs\\{IMP}",COD,norm=norm)
+	regs,y_true =registerSynth(f"imputedImgs/Circs/{IMP}",COD,norm=norm,cant=cant)
 		#leer plantillas
 	print("Leyendo plantillas...")
 	
@@ -82,7 +87,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False):
 	t_scores=[]	
 	preds=[]
 	#crear clusters
-	print("Generando clusteres...")
+	print(f"Generando clusteres {CLST}...")
 	match CLST:
 		case 'k-means':
 			clusters=KMeans(n_clusters=3,random_state=0).fit(temps)
@@ -162,9 +167,9 @@ if __name__=='__main__':
 			f.close()
 		for COD in cods:
 			print(f"Registrando {IMP} con {COD}")
-			registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,True)
+			registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,False,108)
 			for CLST in clsts:
-				y_true,preds,sil,avg_t=test(COD,CLST,IMP,True)
+				y_true,preds,sil,avg_t=test(COD,CLST,IMP,False,108)
 				acc=accuracy_score(y_true,preds)
 				pres=precision_score(y_true,preds,average='micro')
 				f1=f1_score(y_true,preds,average='micro')

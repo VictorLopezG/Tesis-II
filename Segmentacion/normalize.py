@@ -1,5 +1,5 @@
 import numpy as np
-import cv2
+from cv2 import rotate,ROTATE_90_CLOCKWISE
 
 
 def normalize(image, x_iris, y_iris, r_iris, x_pupil, y_pupil, r_pupil, radpixels:int=64, angulardiv:int=512):
@@ -193,7 +193,7 @@ def normalize_iris(image, pupil_center, pupil_radius, iris_center, iris_radius, 
     normalized_iris[coords] = np.nan
     return normalized_iris/255
 
-def rubber_sheet_inverse(polar_img, center, r_min, r_max):
+def rubber_sheet_inverse(polar_img, r_min, r_max,size:tuple=(320,290)):
     """
     Transforms a polar/normalized iris image back to Cartesian coordinates.
     
@@ -207,12 +207,14 @@ def rubber_sheet_inverse(polar_img, center, r_min, r_max):
     - cart_img: Reconstructed Cartesian image containing the un-normalized region.
     """
     num_radii, num_thetas = polar_img.shape
-    cx, cy = center
     
+    offset_x=(size[0]//2)-r_max
+    offset_y=(size[1]//2)-r_max
     # Estimate size of output Cartesian canvas
     max_radius_int = int(np.ceil(r_max))
     canvas_size = 2 * max_radius_int + 1
-    cart_img = np.full((canvas_size, canvas_size),fill_value=255, dtype=polar_img.dtype)
+    cart_img = np.full(size,fill_value=255, dtype=polar_img.dtype)
+    #cart_img = np.full((canvas_size,canvas_size),fill_value=255, dtype=polar_img.dtype)
     
     # Shift center to the local canvas coordinates
     local_cx = max_radius_int
@@ -223,7 +225,8 @@ def rubber_sheet_inverse(polar_img, center, r_min, r_max):
             dx = x - local_cx
             dy = y - local_cy
             r = np.sqrt(dx**2 + dy**2)
-            
+            cy= x+offset_x
+            cx=y+offset_y
             # Check if point falls within the r_min and r_max bounds
             if r_min <= r <= r_max:
                 theta = np.arctan2(dy, dx)
@@ -236,9 +239,9 @@ def rubber_sheet_inverse(polar_img, center, r_min, r_max):
                 
                 r_idx = np.clip(r_idx, 0, num_radii - 1)
                 theta_idx = np.clip(theta_idx, 0, num_thetas - 1)
-                
-                cart_img[y, x] = polar_img[r_idx, theta_idx]
+
+                cart_img[cy,cx] = polar_img[r_idx, theta_idx]
             if r<r_min:
-                cart_img[y,x]=0
+                cart_img[cy,cx]=0
                 
-    return cart_img
+    return rotate(cart_img,ROTATE_90_CLOCKWISE)
