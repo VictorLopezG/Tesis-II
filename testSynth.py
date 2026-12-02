@@ -90,7 +90,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 	print(f"Generando clusteres {CLST}...")
 	match CLST:
 		case 'k-means':
-			clusters=KMeans(n_clusters=3,random_state=0).fit(temps)
+			clusters=KMeans(n_clusters=cant//5,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -101,7 +101,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'b-means':
-			clusters=BisectingKMeans(n_clusters=3,random_state=0).fit(temps)
+			clusters=BisectingKMeans(n_clusters=cant//5,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -111,7 +111,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'k-means++':
-			clusters=KMeans(n_clusters=3,random_state=0,init='k-means++').fit(temps)
+			clusters=KMeans(n_clusters=cant//5,random_state=0,init='k-means++').fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -121,7 +121,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 		
 		case 'ward':
-			tree=AgglomerativeClustering(n_clusters=3,linkage='ward').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='ward').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -131,7 +131,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,tree.labels_)
 
 		case 'avg':
-			tree=AgglomerativeClustering(n_clusters=3,linkage='average').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='average').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -141,7 +141,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,tree.labels_)
 			
 		case 'hdbscan':
-			db=HDBSCAN(min_cluster_size=3,max_cluster_size=35, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
+			db=HDBSCAN(min_cluster_size=3,max_cluster_size=cant//5, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
 			table= joinTable(db,ids,temps)
 			print("Evaluando...")
 			for r in regs:
