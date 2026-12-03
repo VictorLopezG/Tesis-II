@@ -10,7 +10,7 @@ from scipy.stats import ttest_ind #ttestindicator
 #"k-means","k-means++","b-means","avg","ward"
 #'PCA','SVD','MI_PCR','IrisSint'
 cods=['pca','gabor','dct','dwt']
-clsts=["k-means","k-means++","b-means","avg","ward"]
+clsts=["k-means","k-means++","b-means","avg","ward","hdbscan"]
 synths=['PCA','SVD','MI_PCR','IrisSint']
 
 def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,ids:list,temps:list):
@@ -161,21 +161,22 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 	return y_true,preds,sil,avg_t
 
 if __name__=='__main__':
+	cant=1000
 	for IMP in synths:
-		with open(f"results/results_{IMP}.txt", "w") as f:
+		with open(f"results/results_{IMP}_{cant}.txt", "w") as f:
 			f.write(f"Cluster_type\tCod\tAcc\tPres\tF1\tRec\tAvgT\tSil\n")
 			f.close()
 		for COD in cods:
 			print(f"Registrando {IMP} con {COD}")
-			registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,False,108)
+			registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,False,cant)
 			for CLST in clsts:
-				y_true,preds,sil,avg_t=test(COD,CLST,IMP,False,108)
+				y_true,preds,sil,avg_t=test(COD,CLST,IMP,False,cant)
 				acc=accuracy_score(y_true,preds)
 				pres=precision_score(y_true,preds,average='micro')
 				f1=f1_score(y_true,preds,average='micro')
 				rec=recall_score(y_true,preds,average='micro')
 				print(f"Resultados de {IMP} con codificacion {COD} indexado con {CLST}")
 				print(f"Acc:{acc}, TR:{avg_t}, SS:{sil}")
-				f=open(f"results/results_{IMP}.txt", "a")
+				f=open(f"results/results_{IMP}_{cant}.txt", "a")
 				f.write("{:}\t{:}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\n".format(CLST,COD,acc,pres,f1,rec,avg_t,sil))
 				f.close()
