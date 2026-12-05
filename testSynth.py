@@ -192,5 +192,7 @@ if __name__=='__main__':
 				requests.get(url)
 				if isinstance(e,ValueError):
 					break
+		url=baseURl+"?&subject=Avance"+f"&data=Evaluacion de set {IMP} completada."
+		requests.get(url)
 	url=baseURl+"?&subject=Pruebas&data=Pruebas finalizadas"
 	requests.get(url)
