@@ -1,4 +1,5 @@
 import requests
+from dotenv import load_dotenv
 from scipy.io import loadmat
 from sklearn.cluster import KMeans, BisectingKMeans, AgglomerativeClustering
 from sklearn.cluster._hdbscan.hdbscan import HDBSCAN
@@ -163,29 +164,33 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 
 if __name__=='__main__':
 	cant=1000
+	load_dotenv()
 	baseURl=getenv("scriptURL")
 	for IMP in synths:
 		with open(f"results/results_{IMP}_{cant}.txt", "w") as f:
 			f.write(f"Cluster_type\tCod\tAcc\tPres\tF1\tRec\tAvgT\tSil\n")
 			f.close()
 		for COD in cods:
-			print(f"Registrando {IMP} con {COD}")
-			registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,False,cant)
-			for CLST in clsts:
-				try:
-					y_true,preds,sil,avg_t=test(COD,CLST,IMP,False,cant)
-					acc=accuracy_score(y_true,preds)
-					pres=precision_score(y_true,preds,average='micro')
-					f1=f1_score(y_true,preds,average='micro')
-					rec=recall_score(y_true,preds,average='micro')
-					print(f"Resultados de {IMP} con codificacion {COD} indexado con {CLST}")
-					print(f"Acc:{acc}, TR:{avg_t}, SS:{sil}")
-					f=open(f"results/results_{IMP}_{cant}.txt", "a")
-					f.write("{:}\t{:}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\n".format(CLST,COD,acc,pres,f1,rec,avg_t,sil))
-					f.close()
-				except Exception as e:
-					print(e)
-					url=baseURl+"?&subject=Error"+"&data="+str(e)
-					requests.get(url)
+			try:
+				print(f"Registrando {IMP} con {COD}")
+				registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,False,cant)
+				for CLST in clsts:
+			
+						y_true,preds,sil,avg_t=test(COD,CLST,IMP,False,cant)
+						acc=accuracy_score(y_true,preds)
+						pres=precision_score(y_true,preds,average='micro')
+						f1=f1_score(y_true,preds,average='micro')
+						rec=recall_score(y_true,preds,average='micro')
+						print(f"Resultados de {IMP} con codificacion {COD} indexado con {CLST}")
+						print(f"Acc:{acc}, TR:{avg_t}, SS:{sil}")
+						f=open(f"results/results_{IMP}_{cant}.txt", "a")
+						f.write("{:}\t{:}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\n".format(CLST,COD,acc,pres,f1,rec,avg_t,sil))
+						f.close()
+			except Exception as e:
+				print(e)
+				url=baseURl+"?&subject=Error"+"&data="+str(e)
+				requests.get(url)
+				if isinstance(e,ValueError):
+					break
 	url=baseURl+"?&subject=Pruebas&data=Pruebas finalizadas"
 	requests.get(url)
