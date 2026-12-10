@@ -9,3 +9,6 @@ CasiaT/
 *.exe
 *.txt
 .env
+imputedImgs/
+*.zip
+*.log
