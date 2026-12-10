@@ -17,7 +17,7 @@ int validar(COMB* regs,COMB c, int n_reg){
                     break;
                 }
             }
-            if(iguales>2)
+            if(iguales>3)
                 return 0;
         }
     }
