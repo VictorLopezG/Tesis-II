@@ -6,14 +6,15 @@ from sklearn.cluster._hdbscan.hdbscan import HDBSCAN
 from Codificacion.register import register, searchCents, searchTree,searchSCAN
 from os import path,listdir,remove,getenv
 from Codificacion.metrics import euclideanDistance,hammingDistance
-from sklearn.metrics import precision_score,recall_score,accuracy_score,f1_score,silhouette_score,adjusted_rand_score#solo para casia
+from metrics import precision_score,recall_score,accuracy_score,f1_score,check
+from sklearn.metrics import silhouette_score
 import numpy as np
 from scipy.stats import ttest_ind #ttestindicator
 #"k-means","k-means++","b-means","avg","ward"
 #'PCA','SVD','MI_PCR','IrisSint'
 cods=['pca','gabor','dct','dwt']
 clsts=["k-means","k-means++","b-means","avg","ward","hdbscan"]
-synths=['PCA','SVD','MI_PCR','IrisSint']
+synths=['IrisSint']
 
 def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,ids:list,temps:list):
 	"""Crea una tabla de indices bsada en las etiquetas obtenidas del algortimo de clustering"""
@@ -24,7 +25,7 @@ def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,id
 	table.sort(key= lambda x:x[0])
 	return table
 
-def registerDir(dir:str,code:str):
+def registerDir(dir:str,code:str, overwrite:bool=False):
 	"""
 	Registra 1 de las imagenes de cada individuo y retorna el path de cada imagen registrada
 	"""
@@ -32,6 +33,8 @@ def registerDir(dir:str,code:str):
 	ids=listdir(dir)
 	paths=[]
 	y_true=[]
+	if overwrite:
+			for r in registered: remove(path.join("Templates",code,r))
 	registered=listdir(path.join("Templates",COD))
 	for i in ids:
 		ims=listdir(f"{dir}/{i}/")
@@ -80,7 +83,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 	if COD=='gabor':
 		dist=hammingDistance
 		#leer imagenes
-	regs,y_true =registerSynth(f"imputedImgs/Circs/{IMP}",COD,norm=norm,cant=cant)
+	regs,y_true =registerSynth(f"imputedImgs/{IMP}",COD,norm=norm,cant=cant)
 		#leer plantillas
 	print("Leyendo plantillas...")
 	
@@ -90,9 +93,10 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 	preds=[]
 	#crear clusters
 	print(f"Generando clusteres {CLST}...")
+	n_clusters=cant//5
 	match CLST:
 		case 'k-means':
-			clusters=KMeans(n_clusters=cant//5,random_state=0).fit(temps)
+			clusters=KMeans(n_clusters=n_clusters,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -103,7 +107,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'b-means':
-			clusters=BisectingKMeans(n_clusters=cant//5,random_state=0).fit(temps)
+			clusters=BisectingKMeans(n_clusters=n_clusters,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -113,7 +117,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'k-means++':
-			clusters=KMeans(n_clusters=cant//5,random_state=0,init='k-means++').fit(temps)
+			clusters=KMeans(n_clusters=n_clusters,random_state=0,init='k-means++').fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -123,7 +127,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,clusters.labels_)
 		
 		case 'ward':
-			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='ward').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=n_clusters,linkage='ward').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -133,7 +137,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,tree.labels_)
 
 		case 'avg':
-			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='average').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=n_clusters,linkage='average').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -143,7 +147,7 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 			sil=silhouette_score(temps,tree.labels_)
 			
 		case 'hdbscan':
-			db=HDBSCAN(min_cluster_size=3,max_cluster_size=cant//5, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
+			db=HDBSCAN(min_cluster_size=3,max_cluster_size=n_clusters, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
 			table= joinTable(db,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -164,8 +168,8 @@ def test(COD:str,CLST:str,IMP:str,norm:bool=False,cant:int=-1):
 
 if __name__=='__main__':
 	
-	cant=1000#cantidad de iris a utilizar
-	norm=False#las imagenes estan normalizadas o no
+	cant=100#cantidad de iris a utilizar
+	norm=True#las imagenes estan normalizadas o no
 	load_dotenv()
 	baseURl=getenv("scriptURL")
 	
@@ -177,17 +181,18 @@ if __name__=='__main__':
 		for COD in cods:
 			try:
 				print(f"Registrando {IMP} con {COD}")
-				registerSynth(f"imputedImgs/Circs/{IMP}",COD,True,norm,cant)
+				registerSynth(f"imputedImgs/{IMP}",COD,True,norm,cant)
 
 				for CLST in clsts:					
 						y_true,preds,sil,avg_t=test(COD,CLST,IMP,norm,cant)
-						acc=accuracy_score(y_true,preds)
-						pres=precision_score(y_true,preds,average='micro')
-						f1=f1_score(y_true,preds,average='micro')
-						rec=recall_score(y_true,preds,average='micro')
+						tp,fp,tn,fn=check(y_true=y_true,y_pred=preds)
+						acc=accuracy_score(tp,tn,fp,fn)
+						pres=precision_score(tp,fp)
+						rec=recall_score(tp,fn)
+						f1=f1_score(pres,rec)
 						print(f"Resultados de {IMP} con codificacion {COD} indexado con {CLST}")
-						print(f"Acc:{acc}, TR:{avg_t}, SS:{sil}")
-						f=open(f"results/results_{IMP}_{cant}.txt", "a")
+						print(f"Acc:{acc}, Pre:{pres}, F1:{f1} \nRec:{rec} TR:{avg_t}, SS:{sil}")
+						f=open(f"results/results_{IMP}_{cant}_norm.txt", "a")
 						f.write("{:}\t{:}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\n".format(CLST,COD,acc,pres,f1,rec,avg_t,sil))
 						f.close()
 			

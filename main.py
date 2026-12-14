@@ -2,7 +2,7 @@ from scipy.io import loadmat
 from sklearn.cluster import KMeans, BisectingKMeans, AgglomerativeClustering
 from sklearn.cluster._hdbscan.hdbscan import HDBSCAN
 from Codificacion.register import register, searchCents, searchTree,searchSCAN
-from os import path,listdir
+from os import path,listdir,remove
 from Codificacion.metrics import euclideanDistance,hammingDistance
 from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score,silhouette_score
 
@@ -32,7 +32,7 @@ def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,id
 #leer plantillas
 """
 
-def registerDir(dir:str,code:str):
+def registerDir(dir:str,code:str, overwrite:bool=False):
 	"""
 	Registra 1 de las imagenes de cada individuo y retorna el path de cada imagen registrada
 	"""
@@ -40,6 +40,8 @@ def registerDir(dir:str,code:str):
 	ids=listdir(dir)
 	paths=[]
 	y_true=[]
+	if overwrite:
+			for r in registered: remove(path.join("Templates",code,r))
 	registered=listdir(path.join("Templates",COD))
 	for i in ids:
 		ims=listdir(f"{dir}/{i}/")
