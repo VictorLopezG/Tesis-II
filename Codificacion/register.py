@@ -6,8 +6,9 @@ from sklearn.cluster import KMeans,BisectingKMeans,AgglomerativeClustering
 from sklearn.cluster._hdbscan.hdbscan import HDBSCAN
 from time import time
 import numpy as np
-
-thresholds={'pca':0.0028,'dct':0.03,'gabor':0.38,'gaborE':0.0025,'dwt':0.0008}
+from Codificacion.metrics import euclideanDistance
+thresholds={'pca':0.009,'dct':0.03,'gabor':0.38,'gaborE':0.0025,'dwt':0.0008}
+#thresholds={'pca':0.009,'dct':15.25,'gabor':0.45,'gaborE':0.0025,'dwt':0.001805}
 
 def calcCentroid(cluster:list):
     """Calcular el centroide de un cluster"""
@@ -43,27 +44,31 @@ def searchCents(im:str,cod:str,clusters:KMeans|BisectingKMeans,table:list, metri
     else:
         temp,mask=process_iris(img,cod)
     #identificar cluster en que deberia encontrarse
-    #dist=0
-    idx=clusters.predict([temp.flatten()])
-    """
-    print(idx)
+    #idx=clusters.predict([temp.flatten()])
+    
+    dists=[]
     for ind in range(len(clusters.cluster_centers_)):
-        d=metric(clusters.cluster_centers_[ind],temp)
-        ##print(d)
-        if d<dist or ind-1<0:
-            idx=ind
-            dist=d
+        d=euclideanDistance(clusters.cluster_centers_[ind],temp)
+        dists.append((d,ind))
+        #print(temp,clusters.cluster_centers_[ind])
+    dists.sort(key= lambda x:x[0])
     #comparar con el cluster
-    print(idx)
-    """
-    comps=0
-    for ind in range(len(table)):
-        if table[ind][0]==idx:
-            d=metric(temp,table[ind][2])
-            comps=comps+1
-            if d<=thresholds[cod]:
-                return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
+    k=len(clusters.cluster_centers_)//5
+    if k<3:
+        k=3
 
+    dists=dists[:k]
+    idxs=[]
+    for di in dists: idxs.append(di[1])
+    comps=0
+    for i in idxs:
+        for ind in range(len(table)):
+            if table[ind][0]>i: break
+            if table[ind][0] == i:
+                d=metric(temp,table[ind][2])
+                comps=comps+1
+                if d<=thresholds[cod]:
+                    return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
     return '-1',os.path.basename(im)[0:-4],d,time()-ini,comps
 
 def searchTree(im:str,cod:str,clusters:AgglomerativeClustering,table:list, metric,norm:bool=False):
@@ -83,8 +88,7 @@ def searchTree(im:str,cod:str,clusters:AgglomerativeClustering,table:list, metri
         temp,mask=process_iris(img,cod)
     
     #calcular centriodes
-    dist=0
-    idx=0
+    dists=[]
     for i in range(clusters.n_clusters_):
         cluster=[]
         for entry in table:
@@ -92,21 +96,29 @@ def searchTree(im:str,cod:str,clusters:AgglomerativeClustering,table:list, metri
                 cluster.append(entry[2])
         cent=calcCentroid(cluster)
         d=metric(cent,temp)
-        #print(d)
-        if d<dist or i-1<0:
-            idx=i
-            dist=d   
+        dists.append((d,i))
 
+    dists.sort(key= lambda x:x[0])
+
+    k=clusters.n_clusters_//5
+    if k<3:
+        k=3
+    
+    dists=dists[:k]
+    idxs=[]
+    for di in dists: idxs.append(di[1])
+    
     if cod=='gabor': cod='gaborE'
     comps=0
-    for ind in range(len(table)):
-        if table[ind][0]==idx:
-            d=metric(temp,table[ind][2])
-            #print(d)
-            comsp=comps+1
-            if d<=thresholds[cod]:
-                return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
-
+    #buscar dentro de los clusteres mas cercanos en orden
+    for i in idxs:
+        for ind in range(len(table)):
+            if table[ind][0]>i: break
+            if table[ind][0]==i:
+                d=metric(temp,table[ind][2])
+                comps=comps+1
+                if d<=thresholds[cod]:
+                    return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
     return '-1',os.path.basename(im)[0:-4],-1,time()-ini,comps
 
 
@@ -119,23 +131,31 @@ def searchSCAN(im:str,cod:str,db:HDBSCAN,table:list,metric,norm:bool=False):
         temp,mask=process_norm_iris(img,cod)
     else:
         temp,mask=process_iris(img,cod)
-    dist=0
-    idx=0
+    dists=[]
     for ind in range(len(db.centroids_)):
         d=metric(db.centroids_[ind],temp)
-        if d<dist or ind-1<0:
-            idx=ind
-            dist=d
+        dists.append((d,ind))
     #print(idx)
+    dists.sort(key= lambda x:x[0])
+        #comparar con el cluster
+    k=len(db.centroids_)//5
+    if k<3:
+        k=3
+    
+    dists=dists[:k]
+    idxs=[]
+    for di in dists: idxs.append(di[1])
     #comparar con el cluster
+    
     comps=0
-    for ind in range(len(table)):
-        if table[ind][0]==idx:
-            d=metric(temp,table[ind][2])
-            #print(d)
-            comps=comps+1
-            if d<=thresholds[cod]:
-                return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
+    for i in idxs:
+        for ind in range(len(table)):
+            if table[ind][0]>i: break
+            if table[ind][0]==i:
+                d=metric(temp,table[ind][2])
+                comps=comps+1
+                if d<=thresholds[cod]:
+                    return table[ind][1],os.path.basename(im)[0:-4],d,time()-ini,comps
     
     #Buscar dentro de los outliers si no se encuentra en los principales
     for ind in range(len(table)):

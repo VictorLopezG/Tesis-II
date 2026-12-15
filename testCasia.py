@@ -7,9 +7,9 @@ from Codificacion.metrics import euclideanDistance,hammingDistance
 from sklearn.metrics import silhouette_score,adjusted_rand_score#solo para casia
 from metrics import precision_score,recall_score,accuracy_score,f1_score,check
 import numpy as np
-
-cods=['pca','gabor','dct','dwt']
-clsts=["k-means","k-means++","b-means","avg","ward","hdbscan"]
+#"k-means",,"b-means","avg","ward","hdbscan",'k-means''dct','gabor','dwt','pca'
+cods=['gabor']
+clsts=["avg","hdbscan"]
 
 def joinTable(clusters:HDBSCAN|BisectingKMeans|KMeans|AgglomerativeClustering,ids:list,temps:list):
 	"""Crea una tabla de indices bsada en las etiquetas obtenidas del algortimo de clustering"""
@@ -66,9 +66,10 @@ def test(COD:str,CLST:str,dir:str):
 	preds=[]
 	#crear clusters
 	print(f"Generando clusteres {CLST}...")
+	n_clust=cant//5
 	match CLST:
 		case 'k-means':
-			clusters=KMeans(n_clusters=cant//5,random_state=0).fit(temps)
+			clusters=KMeans(n_clusters=n_clust,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -79,7 +80,7 @@ def test(COD:str,CLST:str,dir:str):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'b-means':
-			clusters=BisectingKMeans(n_clusters=cant//5,random_state=0).fit(temps)
+			clusters=BisectingKMeans(n_clusters=n_clust,random_state=0).fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -89,7 +90,7 @@ def test(COD:str,CLST:str,dir:str):
 			sil=silhouette_score(temps,clusters.labels_)
 
 		case 'k-means++':
-			clusters=KMeans(n_clusters=cant//5,random_state=0,init='k-means++').fit(temps)
+			clusters=KMeans(n_clusters=n_clust,random_state=0,init='k-means++').fit(temps)
 			table=joinTable(clusters,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -99,7 +100,7 @@ def test(COD:str,CLST:str,dir:str):
 			sil=silhouette_score(temps,clusters.labels_)
 		
 		case 'ward':
-			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='ward').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=n_clust,linkage='ward').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -109,7 +110,7 @@ def test(COD:str,CLST:str,dir:str):
 			sil=silhouette_score(temps,tree.labels_)
 
 		case 'avg':
-			tree=AgglomerativeClustering(n_clusters=cant//5,linkage='average').fit(temps)
+			tree=AgglomerativeClustering(n_clusters=n_clust,linkage='average').fit(temps)
 			table=joinTable(tree,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -119,7 +120,7 @@ def test(COD:str,CLST:str,dir:str):
 			sil=silhouette_score(temps,tree.labels_)
 			
 		case 'hdbscan':
-			db=HDBSCAN(min_cluster_size=3,max_cluster_size=cant//5, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
+			db=HDBSCAN(min_cluster_size=3,max_cluster_size=n_clust, store_centers='centroid',copy=False,allow_single_cluster=False).fit(temps)
 			table= joinTable(db,ids,temps)
 			print("Evaluando...")
 			for r in regs:
@@ -142,13 +143,13 @@ if __name__=='__main__':
 
 	dir="CASIA/TEST"
 	
-	with open(f"results/results.txt", "w") as f:
+	with open(f"results/results1.txt", "w") as f:
 		f.write(f"Cluster_type\tCod\tAcc\tPres\tF1\tRec\tAvgT\tSil\n")
 		f.close()
 	
 	for COD in cods:
 		print(f"Registrando CASIA con {COD}")
-		registerDir(dir,COD,True)
+		registerDir(dir,COD,False)
 
 		for CLST in clsts:					
 			y_true,preds,sil,avg_t=test(COD,CLST,dir)
@@ -159,6 +160,6 @@ if __name__=='__main__':
 			f1=f1_score(pres,rec)
 			print(f"Resultados de CASIA con codificacion {COD} indexado con {CLST}")
 			print(f"Acc:{acc}, Pre:{pres}, F1:{f1} \nRec:{rec} TR:{avg_t}, SS:{sil}")
-			f=open(f"results/results.txt", "a")
+			f=open(f"results/results1.txt", "a")
 			f.write("{:}\t{:}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\n".format(CLST,COD,acc,pres,f1,rec,avg_t,sil))
 			f.close()

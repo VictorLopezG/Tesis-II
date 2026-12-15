@@ -16,13 +16,21 @@ def check(y_true:list,y_pred:list):
     return tp,fp,tn,fn
 
 def precision_score(tp,fp):
+    if tp==0:
+        return 0
     return tp/(tp+fp)
 
 def recall_score(tp,fn):
+    if tp==0:
+        return 0
     return tp/(tp+fn)
 
 def f1_score(precision,recall):
+    if precision==0 or recall==0:
+        return 0
     return (precision*recall/(precision+recall))*2
 
 def accuracy_score(tp,tn,fp,fn):
+    if tp==0:
+        return 0
     return (tp+tn)/(tp+tn+fp+fn)
