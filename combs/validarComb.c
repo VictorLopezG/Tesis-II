@@ -92,7 +92,7 @@ int main(int argc, char* argv[])
             c.ids[i]=val;
             //printf("%c %c %c\n",s[j],s[j+1],s[j+2]);
         }
-        regs[k]=c;
+        regs[n_reg]=c;
         n_reg++;
     }
     fclose(registradas);
