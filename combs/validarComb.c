@@ -37,12 +37,50 @@ int registrar(COMB* regs, COMB c, int *n_reg){
 }
 
 
-int main()
+int main(int argc, char* argv[])
 {
     COMB *base=NULL;
     COMB *regs=NULL;
     int n_reg=0;
+    int cant=atoi(argv[1]), k=0;
+    int inicio=0;
+    if(argc>2)
+        inicio =atoi(argv[2]);   
+    char *registro="validas.txt";
     char *path = "Combinatoria.txt";
+
+    base=(COMB*)malloc(sizeof(COMB)*cant);
+    regs=(COMB*)malloc(sizeof(COMB)*cant);
+
+    if(base==NULL||regs==NULL){
+        printf("Error de memoria\n");
+        return 1;
+    }
+
+    FILE *registradas=fopen(registro,"r");
+    
+    if(registradas==NULL){
+        printf("Error al abrir el archivo\n");
+        return 1;
+    }
+
+    while(!feof(registradas)){
+        COMB c;
+        char s[15];
+        fscanf(registradas,"%s\n",s);
+        //printf("%s\n",s);
+        for(int i=0;i<5;i++){
+            int j=i*3;
+            char sub[]={s[j],s[j+1],s[j+2],'\0'};
+            int val=atoi(sub);
+            c.ids[i]=val;
+            //printf("%c %c %c\n",s[j],s[j+1],s[j+2]);
+        }
+        regs[k]=c;
+        k++;
+    }
+    fclose(registradas);
+
     FILE *arch = fopen(path, "r");
     
     if(arch==NULL){
@@ -50,14 +88,6 @@ int main()
         return 1;
     }
 
-    int cant=4000, k=0;
-    base=(COMB*)malloc(sizeof(COMB)*cant);
-    regs=(COMB*)malloc(sizeof(COMB)*cant);
-    
-    if(base==NULL||regs==NULL){
-        printf("Error de memoria\n");
-        return 1;
-    }
     
     while(!feof(arch)&&k<cant){
         COMB c;
@@ -78,9 +108,9 @@ int main()
     printf("%d Combinaciones leidas.\n",k);
     fclose(arch);
     
-    FILE *validas=fopen("validas.txt","w");
+    FILE *validas=fopen(registro,"a");
     
-    for(int i=0;i<k;i++){
+    for(int i=inicio;i<k;i++){
         int r=registrar(regs,base[i],&n_reg);
         if(i%1000==0){
             printf("%d combinaciones registradas\n",i);
