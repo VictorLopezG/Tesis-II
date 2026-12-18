@@ -89,7 +89,7 @@ int main(int argc, char* argv[])
     }
 
     
-    while(!feof(arch)&&k<cant){
+    while(!feof(arch)){
         COMB c;
         char s[15];
         fscanf(arch,"%s\n",s);
@@ -110,7 +110,7 @@ int main(int argc, char* argv[])
     
     FILE *validas=fopen(registro,"a");
     
-    for(int i=inicio;i<k;i++){
+    for(int i=inicio;i<k&&i<cant;i++){
         int r=registrar(regs,base[i],&n_reg);
         if(i%1000==0){
             printf("%d combinaciones registradas\n",i);
